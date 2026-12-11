@@ -126,7 +126,8 @@ fn gpu() -> (Value, Option<u32>) {
         let memory = device.memory_info().ok();
 
         let temperature = device
-            .temperature(TemperatureSensor::Gpu).ok();
+            .temperature(TemperatureSensor::Gpu).ok()
+                .filter(|t| *t > 0 && *t <= 150);
 
         let data = json!({
             "name": device.name().ok(),
@@ -182,7 +183,7 @@ pub fn start_sensor_helper(path: std::path::PathBuf) {
             .creation_flags(0x08000000)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::inherit())
             .spawn()
         {
             Ok(child) => child,
@@ -217,6 +218,10 @@ pub fn start_sensor_helper(path: std::path::PathBuf) {
 pub fn snapshot() -> Value {
     let mut result = base_snapshot();
 
+    result["sensor_status"] =
+        json!("Sensor engine unavailable or initializing");
+    result["temperatures"] = json!([]);
+
     let latest = SENSOR_DATA
         .get()
         .and_then(|cache| {
@@ -229,6 +234,19 @@ pub fn snapshot() -> Value {
         });
 
     if let Some(data) = latest {
+        for key in [
+            "fans",
+            "temperatures",
+            "sensor_status",
+            "pawnio_installed",
+            "administrator",
+            "detected_devices"
+        ] {
+            if let Some(value) = data.get(key) {
+                result[key] = value.clone();
+            }
+        }
+
         for key in ["cpu_temperature", "disk_temperature"] {
             if let Some(value) =
                 data.get(key).filter(|v| !v.is_null())

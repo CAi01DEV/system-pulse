@@ -157,8 +157,39 @@ function renderHardware(d, n, g) {
         ["GTT total", bytes(g.shared_total)]
     ]);
 
-    rows("sensors", d.temperatures.length
-        ? d.temperatures.map(s => [s.name, temp(s.temperature)])
+
+    const nativeTemperatures =
+        Array.isArray(n.temperatures)
+            ? n.temperatures : d.temperatures;
+
+    const sensorRows = nativeTemperatures
+        .filter(s => valid(s.temperature)
+            && (!n.sensor_status || s.temperature > 0))
+        .map(s => [s.name, temp(s.temperature)]);
+
+    if (n.sensor_status) {
+        sensorRows.unshift([
+            "Sensor engine",
+            n.sensor_status
+        ]);
+    }
+
+    if (typeof n.pawnio_installed === "boolean") {
+        sensorRows.push([
+            "PawnIO driver",
+            n.pawnio_installed ? "Installed" : "Not installed"
+        ]);
+    }
+
+    if (typeof n.administrator === "boolean") {
+        sensorRows.push([
+            "Administrator access",
+            n.administrator ? "Yes" : "No"
+        ]);
+    }
+
+    rows("sensors", sensorRows.length
+        ? sensorRows
         : [["Temperature", "N/A"]]);
 
     rows("fans", n.fans?.length

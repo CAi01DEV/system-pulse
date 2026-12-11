@@ -1,6 +1,8 @@
 using LibreHardwareMonitor.Hardware;
 using System.Diagnostics;
 using System.Text.Json;
+using System.Security.Principal;
+using LibreHardwareMonitor.PawnIo;
 
 static double? Pick(
     IHardware? hardware,
@@ -20,7 +22,9 @@ static double? Pick(
                 continue;
 
             if (sensor.Value is float value &&
-                float.IsFinite(value))
+                float.IsFinite(value) &&
+                (type != SensorType.Temperature ||
+                 (value > 0 && value <= 150)))
                 return value;
         }
     }
@@ -28,11 +32,35 @@ static double? Pick(
     return null;
 }
 
+
+static void Collect(
+    IHardware hardware,
+    List<IHardware> devices)
+{
+    try
+    {
+        hardware.Update();
+        devices.Add(hardware);
+    }
+    catch {}
+
+    foreach (var child in hardware.SubHardware)
+        Collect(child, devices);
+}
+
+static bool IsAdministrator()
+{
+    using var identity = WindowsIdentity.GetCurrent();
+    return new WindowsPrincipal(identity)
+        .IsInRole(WindowsBuiltInRole.Administrator);
+}
+
 var computer = new Computer
 {
     IsCpuEnabled = true,
     IsGpuEnabled = true,
-    IsStorageEnabled = true
+    IsStorageEnabled = true,
+    IsMotherboardEnabled = true
 };
 
 Process? parent = null;
@@ -58,15 +86,40 @@ try
     {
         var devices = new List<IHardware>();
 
-        foreach (IHardware hardware in computer.Hardware)
-        {
-            try
+
+        foreach (var hardware in computer.Hardware)
+            Collect(hardware, devices);
+
+        var temperatures = devices
+            .SelectMany(h => h.Sensors.Select(sensor =>
+                new { hardware = h, sensor }))
+            .Where(x =>
+                x.sensor.SensorType == SensorType.Temperature &&
+                x.sensor.Value.HasValue &&
+                float.IsFinite(x.sensor.Value.Value) &&
+                x.sensor.Value.Value > 0 &&
+                x.sensor.Value.Value <= 150)
+            .Select(x => new
             {
-                hardware.Update();
-                devices.Add(hardware);
-            }
-            catch {}
-        }
+                name = x.hardware.Name + " - " + x.sensor.Name,
+                temperature = x.sensor.Value
+            })
+            .ToArray();
+
+        var fans = devices
+            .SelectMany(h => h.Sensors.Select(sensor =>
+                new { hardware = h, sensor }))
+            .Where(x =>
+                x.sensor.SensorType == SensorType.Fan &&
+                x.sensor.Value.HasValue &&
+                float.IsFinite(x.sensor.Value.Value) &&
+                x.sensor.Value.Value >= 0)
+            .Select(x => new
+            {
+                name = x.hardware.Name + " - " + x.sensor.Name,
+                rpm = x.sensor.Value
+            })
+            .ToArray();
 
         var cpu = devices.FirstOrDefault(h =>
             h.HardwareType == HardwareType.Cpu);
@@ -85,12 +138,29 @@ try
 
         var result = new
         {
+            temperatures,
+            fans,
+            sensor_status = temperatures.Length > 0
+                ? "Sensors available"
+                : !PawnIo.IsInstalled
+                    ? "PawnIO driver not installed"
+                    : !IsAdministrator()
+                        ? "Administrator access may be required"
+                        : "No compatible temperature sensors",
+
+            pawnio_installed = PawnIo.IsInstalled,
+            administrator = IsAdministrator(),
+            detected_devices = devices.Count,
             cpu_temperature = Pick(
                 cpu, SensorType.Temperature,
                 "Core (Tctl/Tdie)",
                 "Core (Tdie)",
+                "Core (Tctl)",
+                "CPU (Tctl/Tdie)",
                 "CPU Package",
-                "Core Max"),
+                "Core Max",
+                "Core (Max)",
+                "CPU Core"),
 
             gpu_temperature = Pick(
                 gpu, SensorType.Temperature,
