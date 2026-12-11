@@ -174,6 +174,38 @@ try
                 "GFX", "APU GFX", "GPU GFX");
         }
 
+
+        // Windows native GPU temperature fallback.
+        if (gpuTemp == null &&
+            gpu?.HardwareType == HardwareType.GpuAmd &&
+            devices.Count(h =>
+                h.HardwareType == HardwareType.GpuAmd ||
+                h.HardwareType == HardwareType.GpuIntel ||
+                h.HardwareType == HardwareType.GpuNvidia) == 1)
+        {
+            gpuTemp = WindowsFallback.AmdTemperature();
+
+            if (gpuTemp.HasValue)
+            {
+                temperatures = temperatures.Append(new
+                {
+                    name = "AMD GPU - Windows WDDM",
+                    temperature = (float?)gpuTemp.Value
+                }).ToArray();
+            }
+        }
+
+        // ASUS firmware fan speeds.
+        if (fans.Length == 0)
+        {
+            fans = WindowsFallback.AsusFans()
+                .Select(f => new
+                {
+                    name = f.Name,
+                    rpm = (float?)f.Rpm
+                }).ToArray();
+        }
+
         var result = new
         {
             temperatures,
