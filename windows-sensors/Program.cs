@@ -33,6 +33,19 @@ static double? Pick(
 }
 
 
+
+static double? MemoryBytes(
+    IHardware? hardware,
+    params string[] names)
+{
+    var value = Pick(
+        hardware, SensorType.SmallData, names);
+
+    return value.HasValue && value.Value >= 0
+        ? value.Value * 1024.0 * 1024.0
+        : null;
+}
+
 static void Collect(
     IHardware hardware,
     List<IHardware> devices)
@@ -136,6 +149,31 @@ try
              h.GetType().Name.Contains(
                 "nvme", StringComparison.OrdinalIgnoreCase)));
 
+
+        var gpuTemp = Pick(
+            gpu, SensorType.Temperature,
+            "GPU Core", "GPU Edge", "GPU Temperature",
+            "GPU GFX", "GFX");
+
+        // Integrated AMD graphics: use a real GFX sensor
+        // exposed by the CPU, if available.
+        if (gpuTemp == null &&
+            gpu?.HardwareType == HardwareType.GpuAmd &&
+            cpu != null &&
+            cpu.Name.Contains("AMD", StringComparison.OrdinalIgnoreCase) &&
+            gpu.Name.Replace("(TM)", "").Trim().Equals(
+                "AMD Radeon Graphics",
+                StringComparison.OrdinalIgnoreCase) &&
+            devices.Count(h =>
+                h.HardwareType == HardwareType.GpuAmd ||
+                h.HardwareType == HardwareType.GpuNvidia ||
+                h.HardwareType == HardwareType.GpuIntel) == 1)
+        {
+            gpuTemp = Pick(
+                cpu, SensorType.Temperature,
+                "GFX", "APU GFX", "GPU GFX");
+        }
+
         var result = new
         {
             temperatures,
@@ -162,9 +200,7 @@ try
                 "Core (Max)",
                 "CPU Core"),
 
-            gpu_temperature = Pick(
-                gpu, SensorType.Temperature,
-                "GPU Core"),
+            gpu_temperature = gpuTemp,
 
             disk_temperature = Pick(
                 disk, SensorType.Temperature,
@@ -175,6 +211,21 @@ try
             gpu = new
             {
                 name = gpu?.Name,
+
+                vram_used = MemoryBytes(
+                    gpu, "D3D Dedicated Memory Used",
+                    "GPU Memory Used"),
+
+                vram_total = MemoryBytes(
+                    gpu, "D3D Dedicated Memory Total",
+                    "GPU Memory Total"),
+
+                shared_used = MemoryBytes(
+                    gpu, "D3D Shared Memory Used"),
+
+                shared_total = MemoryBytes(
+                    gpu, "D3D Shared Memory Total"),
+
 
                 usage = Pick(
                     gpu, SensorType.Load,

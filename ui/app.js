@@ -153,8 +153,10 @@ function renderHardware(d, n, g) {
         ["Memory frequency", mhz(g.memory_clock_mhz)],
         ["VRAM used", bytes(g.vram_used)],
         ["VRAM total", bytes(g.vram_total)],
-        ["GTT used", bytes(g.shared_used)],
-        ["GTT total", bytes(g.shared_total)]
+        [n.sensor_status ? "Shared GPU memory used" : "GTT used",
+            bytes(g.shared_used)],
+        [n.sensor_status ? "Shared GPU memory limit" : "GTT total",
+            bytes(g.shared_total)]
     ]);
 
 
@@ -221,7 +223,8 @@ function render(d) {
     const sensorPanel = $("sensorAccess");
 
     sensorPanel.hidden =
-        !n.sensor_status || !missingTemperature;
+        n.pawnio_installed !== false ||
+        !missingTemperature;
 
     $("pawnioButton").hidden = true;
 
@@ -281,7 +284,14 @@ function render(d) {
     text("gpu", percent(g.usage));
     text("gpuName", g.name || "Graphics adapter");
     text("gpuDetails",
-        `${temp(n.gpu_temperature)} · ${bytes(g.vram_used)} VRAM`);
+        [
+            valid(n.gpu_temperature)
+                ? temp(n.gpu_temperature) : null,
+            valid(g.vram_used)
+                ? bytes(g.vram_used) + " dedicated" : null,
+            valid(g.shared_used)
+                ? bytes(g.shared_used) + " shared" : null
+        ].filter(Boolean).join(" · ") || "Sensors unavailable");
     bar("gpuBar", g.usage);
 
     text("ram", percent(ram));
