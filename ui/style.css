@@ -587,3 +587,39 @@ body.compact #developerInfo {
     display: block;
     margin-top: 6px;
 }
+
+/* Windows sensor access */
+
+.sensor-access {
+    background: #211d16;
+    border: 1px solid #59492f;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.sensor-access strong {
+    color: #fbbf24;
+    font-size: 13px;
+    margin: 0;
+}
+
+.sensor-access p {
+    color: var(--text);
+    font-size: 12px;
+    margin: 7px 0;
+}
+
+.sensor-access button {
+    background: #172738;
+    border: 1px solid #22d3ee;
+    color: #22d3ee;
+    border-radius: 6px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+.sensor-access small {
+    display: block;
+    margin-top: 8px;
+}

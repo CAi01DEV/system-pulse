@@ -277,6 +277,7 @@ fn open_external(
 
     let url = match destination.as_str() {
         "twitter" => "https://x.com/NordByteLabs",
+        "pawnio" => "https://pawnio.eu/",
         "ethereum" => "https://etherscan.io/address/0x850F8AEEce599C3CdC5Df9a76B76580DeEb05693",
         _ => return Err("Unknown destination".into()),
     };

@@ -210,6 +210,49 @@ function render(d) {
     const g = n.gpu || {};
     const b = n.battery || {};
 
+    // Windows sensor access
+
+    const missingTemperature = [
+        n.cpu_temperature,
+        n.gpu_temperature,
+        n.disk_temperature
+    ].some(v => !valid(v) || v <= 0);
+
+    const sensorPanel = $("sensorAccess");
+
+    sensorPanel.hidden =
+        !n.sensor_status || !missingTemperature;
+
+    $("pawnioButton").hidden = true;
+
+    if (!sensorPanel.hidden) {
+        if (n.pawnio_installed === false) {
+            text("sensorAccessMessage",
+                "PawnIO is not installed. Some hardware sensors are unavailable.");
+
+            text("sensorAccessHint",
+                "Install the official signed edition, then restart System Pulse.");
+
+            $("pawnioButton").hidden = false;
+
+        } else if (n.administrator === false) {
+            text("sensorAccessMessage",
+                "Some hardware sensors may require administrator permissions.");
+
+            text("sensorAccessHint",
+                "Close System Pulse and try Run as administrator.");
+
+        } else {
+            text("sensorAccessMessage",
+                "Some hardware sensors are currently unavailable.");
+
+            text("sensorAccessHint",
+                "Check Hardware for sensor diagnostics.");
+        }
+    }
+
+
+
     // Thermal Monitor
     text("thermalCpu", temp(n.cpu_temperature));
     text("thermalGpu", temp(n.gpu_temperature));
@@ -479,4 +522,15 @@ $("donationToggle").addEventListener("click", () => {
     $("donationToggle").setAttribute(
         "aria-expanded", String(!panel.hidden)
     );
+});
+
+
+ $("pawnioButton").addEventListener("click", async () => {
+    try {
+        await invoke("open_external", {
+            destination: "pawnio"
+        });
+    } catch (error) {
+        text("sensorAccessHint", String(error));
+    }
 });

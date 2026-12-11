@@ -80,6 +80,23 @@ Download the AppImage and make it executable:
 
 Download and run the EXE or MSI installer from the Releases section. Verify the downloaded files using the provided SHA-256 checksums before installation.
 
+
+## Windows hardware sensors
+
+Some hardware temperature and fan sensors require
+the optional PawnIO driver.
+
+Download the official signed edition from:
+https://pawnio.eu/
+
+After installing PawnIO, restart System Pulse.
+Some sensors may also require administrator permissions.
+
+System Pulse does not install hardware drivers
+automatically or disable Windows security protections.
+
+Unsupported sensors are displayed as N/A.
+
 ## Technology
 
 - Rust
