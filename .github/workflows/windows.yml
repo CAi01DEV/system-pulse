@@ -29,6 +29,29 @@ jobs:
       - name: Install Tauri CLI
         run: npm install --global @tauri-apps/cli@2.13.0
 
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish hardware sensor engine
+        run: >
+          dotnet publish windows-sensors/PulseSensors.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -o src-tauri/sensor-helper
+
+      - name: Include sensor library licenses
+        shell: pwsh
+        run: |
+          $base = "https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/v0.9.6"
+          $dest = "src-tauri/sensor-helper"
+          Invoke-WebRequest "$base/LICENSE" -OutFile "$dest/LHM-LICENSE.txt"
+          Invoke-WebRequest "$base/THIRD-PARTY-NOTICES.txt" -OutFile "$dest/LHM-THIRD-PARTY-NOTICES.txt"
+          Copy-Item windows-sensors/NOTICE.txt "$dest/NOTICE.txt"
+
       - name: Build Windows installers
         run: >
           tauri build

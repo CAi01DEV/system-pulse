@@ -146,7 +146,7 @@ fn gpu() -> (Value, Option<u32>) {
     })
 }
 
-pub fn snapshot() -> Value {
+fn base_snapshot() -> Value {
     let (graphics, gpu_temperature) = gpu();
 
     json!({
@@ -157,4 +157,98 @@ pub fn snapshot() -> Value {
         "battery": battery(),
         "fans": []
     })
+}
+
+
+use std::io::{BufRead, BufReader};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+use std::os::windows::process::CommandExt;
+
+static SENSOR_DATA:
+    OnceLock<Mutex<Option<(Instant, Value)>>> =
+    OnceLock::new();
+
+pub fn start_sensor_helper(path: std::path::PathBuf) {
+    std::thread::spawn(move || {
+        use std::process::{Command, Stdio};
+
+        let cache = SENSOR_DATA.get_or_init(
+            || Mutex::new(None)
+        );
+
+        let mut child = match Command::new(path)
+            .arg(std::process::id().to_string())
+            .creation_flags(0x08000000)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            Ok(child) => child,
+            Err(e) => {
+                eprintln!("Sensor helper unavailable: {}", e);
+                return;
+            }
+        };
+
+        if let Some(stdout) = child.stdout.take() {
+            for line in BufReader::new(stdout).lines() {
+                let Ok(line) = line else { break; };
+
+                if let Ok(value) =
+                    serde_json::from_str::<Value>(&line)
+                {
+                    if let Ok(mut state) = cache.lock() {
+                        *state = Some((Instant::now(), value));
+                    }
+                }
+            }
+        }
+
+        let _ = child.wait();
+
+        if let Ok(mut state) = cache.lock() {
+            *state = None;
+        }
+    });
+}
+
+pub fn snapshot() -> Value {
+    let mut result = base_snapshot();
+
+    let latest = SENSOR_DATA
+        .get()
+        .and_then(|cache| {
+            let state = cache.lock().ok()?;
+
+            state.as_ref()
+                .filter(|(time, _)|
+                    time.elapsed() < Duration::from_secs(8))
+                .map(|(_, data)| data.clone())
+        });
+
+    if let Some(data) = latest {
+        for key in ["cpu_temperature", "disk_temperature"] {
+            if let Some(value) =
+                data.get(key).filter(|v| !v.is_null())
+            {
+                result[key] = value.clone();
+            }
+        }
+
+        let has_gpu_data =
+            data["gpu_temperature"].is_number() ||
+            data["gpu"]["usage"].is_number() ||
+            data["gpu"]["clock_mhz"].is_number();
+
+        if has_gpu_data {
+            result["gpu_temperature"] =
+                data["gpu_temperature"].clone();
+
+            result["gpu"] = data["gpu"].clone();
+        }
+    }
+
+    result
 }

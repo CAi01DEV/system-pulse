@@ -18,3 +18,6 @@ pub fn snapshot() -> Value {
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     { serde_json::json!({}) }
 }
+
+#[cfg(target_os = "windows")]
+pub use windows::start_sensor_helper;

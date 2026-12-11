@@ -1,0 +1,10 @@
+System Pulse - Windows sensor component
+Copyright 2026 NordByte Labs
+
+Uses LibreHardwareMonitorLib 0.9.6.
+License: Mozilla Public License 2.0.
+
+Upstream source:
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6
+
+No automatic driver installation is included.

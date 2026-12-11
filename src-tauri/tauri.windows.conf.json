@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "sensor-helper/": "sensor-helper/"
+    }
+  }
+}

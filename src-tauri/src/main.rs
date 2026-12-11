@@ -295,6 +295,16 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(Latest(latest))
         .setup(move |app| {
+            #[cfg(target_os = "windows")]
+            {
+                if let Ok(dir) = app.path().resource_dir() {
+                    native::start_sensor_helper(
+                        dir.join("sensor-helper")
+                           .join("PulseSensors.exe")
+                    );
+                }
+            }
+
             if let Err(e) = create_tray(app) {
                 eprintln!("System tray unavailable: {}", e);
             }
