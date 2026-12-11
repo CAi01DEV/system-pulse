@@ -175,41 +175,124 @@ try
         }
 
 
-        // Windows native GPU temperature fallback.
-        if (gpuTemp == null &&
-            gpu?.HardwareType == HardwareType.GpuAmd &&
-            devices.Count(h =>
-                h.HardwareType == HardwareType.GpuAmd ||
-                h.HardwareType == HardwareType.GpuIntel ||
-                h.HardwareType == HardwareType.GpuNvidia) == 1)
-        {
-            gpuTemp = WindowsFallback.AmdTemperature();
 
-            if (gpuTemp.HasValue)
-            {
-                temperatures = temperatures.Append(new
-                {
-                    name = "AMD GPU - Windows WDDM",
-                    temperature = (float?)gpuTemp.Value
-                }).ToArray();
-            }
+        // General GPU and cooling sensor detection.
+
+        var graphics = devices.Where(h =>
+            h.HardwareType == HardwareType.GpuAmd ||
+            h.HardwareType == HardwareType.GpuIntel ||
+            h.HardwareType == HardwareType.GpuNvidia
+        ).ToArray();
+
+        var wddm = WddmSensors.Read();
+
+        var diagnostics = new List<string>();
+
+        foreach (var adapter in wddm)
+        {
+            diagnostics.Add(
+                adapter.Name + " / WDDM: " + adapter.Status);
         }
 
-        // ASUS firmware fan speeds.
-        if (fans.Length == 0)
+        foreach (var adapter in graphics)
         {
-            fans = WindowsFallback.AsusFans()
-                .Select(f => new
+            string key = WddmSensors.Normalize(adapter.Name);
+
+            var matches = wddm.Where(w =>
+                WddmSensors.Normalize(w.Name) == key
+            ).ToArray();
+
+            bool unique = graphics.Count(h =>
+                WddmSensors.Normalize(h.Name) == key) == 1;
+
+            var coreTemp = Pick(
+                adapter, SensorType.Temperature,
+                "GPU Core", "GPU Edge", "GPU Temperature",
+                "GPU GFX", "GFX", "Core Temperature",
+                "GPU Package");
+
+            bool hasFan = adapter.Sensors.Any(x =>
+                x.SensorType == SensorType.Fan &&
+                x.Value.HasValue &&
+                float.IsFinite(x.Value.Value) &&
+                x.Value.Value >= 0);
+
+            if (unique && matches.Length == 1)
+            {
+                var reading = matches[0];
+
+                if (!coreTemp.HasValue &&
+                    reading.Temperature.HasValue)
+                {
+                    coreTemp = reading.Temperature;
+
+                    temperatures = temperatures.Append(new
+                    {
+                        name = adapter.Name + " - WDDM",
+                        temperature = (float?)coreTemp.Value
+                    }).ToArray();
+                }
+
+                if (!hasFan && reading.Rpm.HasValue)
+                {
+                    fans = fans.Append(new
+                    {
+                        name = adapter.Name + " - GPU Fan",
+                        rpm = reading.Rpm
+                    }).ToArray();
+                }
+            }
+
+            if (ReferenceEquals(adapter, gpu) &&
+                !gpuTemp.HasValue)
+            {
+                gpuTemp = coreTemp;
+            }
+
+            diagnostics.Add(
+                adapter.Name + " / LHM temperature sensors: " +
+                string.Join(", ", adapter.Sensors
+                    .Where(x => x.SensorType ==
+                        SensorType.Temperature)
+                    .Select(x => x.Name + "=" +
+                        (x.Value?.ToString() ?? "N/A"))));
+        }
+
+        // Keep motherboard and laptop fans separate
+        // from graphics card fans.
+
+        bool hasSystemFans = devices.Any(h =>
+            !graphics.Contains(h) &&
+            h.Sensors.Any(x =>
+                x.SensorType == SensorType.Fan &&
+                x.Value.HasValue &&
+                float.IsFinite(x.Value.Value) &&
+                x.Value.Value >= 0));
+
+        if (!hasSystemFans)
+        {
+            var systemFans = WindowsFallback.AsusFans();
+
+            fans = fans.Concat(
+                systemFans.Select(f => new
                 {
                     name = f.Name,
                     rpm = (float?)f.Rpm
-                }).ToArray();
+                })
+            ).ToArray();
+
+            diagnostics.Add(
+                "OEM WMI fan readings: " + systemFans.Count);
         }
+
+        diagnostics.Add(
+            "Available fan readings: " + fans.Length);
 
         var result = new
         {
             temperatures,
             fans,
+            sensor_diagnostics = diagnostics,
             sensor_status = temperatures.Length > 0
                 ? "Sensors available"
                 : !PawnIo.IsInstalled

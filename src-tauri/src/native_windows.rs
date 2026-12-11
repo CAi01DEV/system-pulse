@@ -240,7 +240,8 @@ pub fn snapshot() -> Value {
             "sensor_status",
             "pawnio_installed",
             "administrator",
-            "detected_devices"
+            "detected_devices",
+            "sensor_diagnostics"
         ] {
             if let Some(value) = data.get(key) {
                 result[key] = value.clone();
@@ -261,10 +262,44 @@ pub fn snapshot() -> Value {
             data["gpu"]["clock_mhz"].is_number();
 
         if has_gpu_data {
-            result["gpu_temperature"] =
-                data["gpu_temperature"].clone();
+            let normalize = |value: &Value| {
+                value.as_str().unwrap_or("")
+                    .to_lowercase()
+                    .replace("(tm)", "")
+                    .replace("(r)", "")
+                    .chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .collect::<String>()
+            };
 
-            result["gpu"] = data["gpu"].clone();
+            let current_name = normalize(
+                &result["gpu"]["name"]);
+
+            let helper_name = normalize(
+                &data["gpu"]["name"]);
+
+            let same_gpu = !current_name.is_empty()
+                && current_name == helper_name;
+
+            if data["gpu_temperature"].is_number()
+                || !same_gpu
+            {
+                result["gpu_temperature"] =
+                    data["gpu_temperature"].clone();
+            }
+
+            if same_gpu {
+                if let Some(fields) = data["gpu"].as_object() {
+                    for (key, value) in fields {
+                        if !value.is_null() {
+                            result["gpu"][key.as_str()] =
+                                value.clone();
+                        }
+                    }
+                }
+            } else {
+                result["gpu"] = data["gpu"].clone();
+            }
         }
     }
 

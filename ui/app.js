@@ -190,6 +190,16 @@ function renderHardware(d, n, g) {
         ]);
     }
 
+
+    if (Array.isArray(n.sensor_diagnostics)) {
+        for (const diagnostic of n.sensor_diagnostics) {
+            sensorRows.push([
+                "Sensor diagnostic",
+                String(diagnostic)
+            ]);
+        }
+    }
+
     rows("sensors", sensorRows.length
         ? sensorRows
         : [["Temperature", "N/A"]]);
