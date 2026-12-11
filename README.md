@@ -7,14 +7,7 @@
 ![Windows](https://img.shields.io/badge/Windows-Experimental-3b82f6)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-System Pulse is a simple desktop application that lets you
-see what is happening on your computer in real time.
-
-I wanted a system monitor that was easy to read, useful
-and not overloaded with unnecessary features.
-
-Open it, check your hardware, and get back to whatever
-you were doing.
+System Pulse is a simple desktop application that lets you see what is happening on your computer in real time. Iwanted a system monitor that was easy to read, useful and not overloaded with unnecessary features. Open it, check your hardware, and get back to whatever you were doing.
 
 ## Features
 
@@ -32,18 +25,11 @@ you were doing.
 - System tray monitoring
 - Clean dark interface
 
-Sensor availability depends on your hardware,
-operating system and permissions.
-
-Unavailable measurements are displayed as N/A.
+Sensor availability depends on your hardware, operating system and permissions. Unavailable measurements are displayed as N/A.
 
 ## Philosophy
 
-System Pulse is a monitor, not a system optimizer.
-
-It does not change your hardware settings, terminate
-processes, modify system configurations or perform
-automatic maintenance.
+System Pulse is a monitor, not a system optimizer. It does not change your hardware settings, terminate processes, modify system configurations or perform automatic maintenance.
 
 - No ads
 - No accounts
@@ -67,21 +53,11 @@ Available for x86_64 systems:
 | RPM | Fedora and compatible distributions |
 | AppImage | Compatible Linux distributions |
 
-The AppImage has been tested on Linux Mint.
-
-Compatibility with other distributions may depend
-on system libraries and hardware drivers.
+The AppImage has been tested on Linux Mint. Compatibility with other distributions may depend on system libraries and hardware drivers.
 
 ### Windows
 
-Experimental builds are available for Windows x64.
-
-The first Windows version has been tested successfully,
-except for hardware temperature monitoring.
-
-Expanded Windows sensor support is under development.
-
-Windows installers are currently unsigned.
+Experimental builds are available for Windows x64. The first Windows version has been tested successfully, except for hardware temperature monitoring. Expanded Windows sensor support is under development. Windows installers are currently unsigned.
 
 ## Installation
 
@@ -102,11 +78,7 @@ Download the AppImage and make it executable:
 
 ### Windows
 
-Download and run the EXE or MSI installer from
-the Releases section.
-
-Verify the downloaded files using the provided
-SHA-256 checksums before installation.
+Download and run the EXE or MSI installer from the Releases section. Verify the downloaded files using the provided SHA-256 checksums before installation.
 
 ## Technology
 
@@ -117,16 +89,11 @@ SHA-256 checksums before installation.
 - Native Linux hardware sensors
 - Windows hardware monitoring APIs
 
-The experimental Windows sensor engine uses
-LibreHardwareMonitor.
+The experimental Windows sensor engine uses LibreHardwareMonitor.
 
 ## Build from source
 
-The original Linux source archive is available with
-the Linux release.
-
-With the required Rust, Tauri and system dependencies
-installed:
+The original Linux source archive is available with the Linux release.With the required Rust, Tauri and system dependencies installed:
 
     cargo tauri dev
 
@@ -140,46 +107,28 @@ Windows builds are generated using GitHub Actions.
 
 System Pulse is currently in Alpha.
 
-Bug reports, hardware compatibility reports and
-constructive feedback are welcome.
+Bug reports, hardware compatibility reports and constructive feedback are welcome.
 
 ## Support
 
-System Pulse is free and open source.
-
-If you find it useful and would like to support
-independent software development, you can buy me
-a coffee through an optional Ethereum donation.
+System Pulse is free and open source. If you find it useful and would like to support
+independent software development, you can buy me a coffee through an optional Ethereum donation.
 
 Ethereum (ETH):
-
-    0x850F8AEEce599C3CdC5Df9a76B76580DeEb05693
-
-[View address on Etherscan](https://etherscan.io/address/0x850F8AEEce599C3CdC5Df9a76B76580DeEb05693)
-
-## Developer
-
-**NordByte Labs**
-
+0x850F8AEEce599C3CdC5Df9a76B76580DeEb05693
+## Developer **NordByte Labs**
 Follow development on X:
-
 https://x.com/NordByteLabs
 
 ## License
 
-System Pulse's original source code is licensed
-under the MIT License.
-
-Third-party libraries remain subject to their
-respective licenses.
-
+System Pulse's original source code is licensed under the MIT License.
+Third-party libraries remain subject to their respective licenses.
 LibreHardwareMonitor:
 https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
 
 ---
 
-SYSTEM PULSE — Your system at a glance.
-
-Copyright 2026 NordByte Labs.
-
+SYSTEM PULSE
+2026 NordByte Labs.
 Independent Software. Built for Freedom.
