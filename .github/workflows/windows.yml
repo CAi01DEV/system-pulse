@@ -1,0 +1,45 @@
+name: System Pulse - Windows Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+
+    env:
+      CI: true
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+
+      - name: Install Tauri CLI
+        run: npm install --global @tauri-apps/cli@2.13.0
+
+      - name: Build Windows installers
+        run: >
+          tauri build
+          --target x86_64-pc-windows-msvc
+          --bundles nsis,msi
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: System-Pulse-Windows-x64
+          path: |
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+          if-no-files-found: error

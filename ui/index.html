@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYSTEM PULSE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <svg viewBox="0 0 48 48" class="logo">
+            <path d="M2 25h10l6-15 9 29 7-14h12"/>
+        </svg>
+        <div>
+            <h1>SYSTEM PULSE</h1>
+            <small>Your system at a glance.</small>
+        </div>
+    </div>
+    <span id="status">● Connecting</span>
+
+    <div class="window-controls">
+        <button id="compactButton" title="Compact mode">Compact</button>
+        <button id="pinButton" title="Always on top">Pin</button>
+        <button id="trayButton" title="Hide to system tray">Tray</button>
+    </div>
+</header>
+
+<nav>
+    <button class="active" data-page="overview">Overview</button>
+    <button data-page="hardware">Hardware</button>
+</nav>
+
+<main>
+
+    <div id="alertBanner" role="status" hidden></div>
+
+    <section id="compactView" hidden>
+        <div class="compact-card">
+            <div class="compact-row thermal-row">
+                <span>CPU</span>
+                <span id="miniCpu">N/A</span>
+                <strong id="miniCpuTemp">N/A</strong>
+            </div>
+
+            <div class="compact-row thermal-row">
+                <span>GPU</span>
+                <span id="miniGpu">N/A</span>
+                <strong id="miniGpuTemp">N/A</strong>
+            </div>
+
+            <div class="compact-row thermal-row">
+                <span>NVMe</span>
+                <span id="miniDisk">N/A</span>
+                <strong id="miniDiskTemp">N/A</strong>
+            </div>
+
+            <div class="compact-row">
+                <span>Memory</span>
+                <span id="miniRam">N/A</span>
+            </div>
+
+            <div class="compact-row">
+                <span>Battery</span>
+                <span id="miniBattery">N/A</span>
+            </div>
+
+            <div class="compact-row">
+                <span id="miniDownload">N/A</span>
+                <span id="miniUpload">N/A</span>
+            </div>
+        </div>
+    </section>
+
+
+<section id="overview">
+    <div class="section-title">
+        <h2>System overview</h2>
+        <span id="uptime">Uptime: N/A</span>
+    </div>
+
+
+    <article class="card thermal-panel" id="thermalPanel">
+        <div class="section-title">
+            <h2>Thermal Monitor</h2>
+            <small>Live temperatures</small>
+        </div>
+
+        <div class="thermal-grid">
+            <div class="thermal-item">
+                <label>CPU TEMPERATURE</label>
+                <strong id="thermalCpu">N/A</strong>
+                <small>Processor</small>
+            </div>
+
+            <div class="thermal-item">
+                <label>GPU TEMPERATURE</label>
+                <strong id="thermalGpu">N/A</strong>
+                <small>Graphics adapter</small>
+            </div>
+
+            <div class="thermal-item">
+                <label>NVMe TEMPERATURE</label>
+                <strong id="thermalDisk">N/A</strong>
+                <small>Storage sensor</small>
+            </div>
+        </div>
+    </article>
+
+    <div class="metrics">
+        <article class="card">
+            <label>PROCESSOR</label>
+            <strong id="cpu">N/A</strong>
+            <small id="cpuName">Processor</small>
+            <div class="bar"><i id="cpuBar"></i></div>
+            <div id="cpuDetails" class="detail">N/A</div>
+        </article>
+
+        <article class="card">
+            <label>GRAPHICS</label>
+            <strong id="gpu">N/A</strong>
+            <small id="gpuName">Graphics adapter</small>
+            <div class="bar"><i id="gpuBar"></i></div>
+            <div id="gpuDetails" class="detail">N/A</div>
+        </article>
+
+        <article class="card">
+            <label>MEMORY</label>
+            <strong id="ram">N/A</strong>
+            <small id="ramDetails">N/A</small>
+            <div class="bar"><i id="ramBar"></i></div>
+            <div id="ramFree" class="detail">N/A</div>
+        </article>
+
+        <article class="card">
+            <label>STORAGE</label>
+            <strong id="disk">N/A</strong>
+            <small id="diskDetails">N/A</small>
+            <div class="bar"><i id="diskBar"></i></div>
+            <div id="diskTemp" class="detail">N/A</div>
+        </article>
+    </div>
+
+    <article class="card chart">
+        <div class="section-title">
+            <h2>System activity</h2>
+            <small>Last 60 seconds</small>
+        </div>
+
+        <svg id="graph" viewBox="0 0 600 160"
+             preserveAspectRatio="none">
+            <g stroke="#223043" stroke-dasharray="4 5">
+                <path d="M0 5H600 M0 42H600 M0 80H600
+                         M0 118H600 M0 155H600"/>
+            </g>
+            <polyline id="cpuLine" stroke="#22d3ee"/>
+            <polyline id="ramLine" stroke="#818cf8"/>
+            <polyline id="gpuLine" stroke="#4ade80"/>
+        </svg>
+
+        <div class="legend">
+            <span class="cyan">● CPU</span>
+            <span class="purple">● RAM</span>
+            <span class="green">● GPU</span>
+        </div>
+    </article>
+
+    <div class="metrics lower">
+        <article class="card">
+            <label>NETWORK</label>
+            <strong id="download" class="cyan">N/A</strong>
+            <div id="upload" class="purple">N/A</div>
+            <small id="networkTotal">N/A</small>
+        </article>
+
+        <article class="card">
+            <label>BATTERY</label>
+            <strong id="battery">N/A</strong>
+            <small id="batteryStatus">N/A</small>
+            <div class="bar"><i id="batteryBar"></i></div>
+            <div id="batteryPower" class="detail">N/A</div>
+        </article>
+
+        <article class="card">
+            <label>SWAP</label>
+            <strong id="swap">N/A</strong>
+            <small id="swapDetails">N/A</small>
+            <div class="bar"><i id="swapBar"></i></div>
+        </article>
+    </div>
+</section>
+
+<section id="hardware" hidden>
+    <article class="card">
+        <h2>System information</h2>
+        <div id="systemInfo" class="data-list"></div>
+    </article>
+
+    <article class="card">
+        <h2>CPU threads</h2>
+        <div id="cores" class="cores"></div>
+    </article>
+
+    <article class="card">
+        <h2>Graphics adapter</h2>
+        <div id="gpuInfo" class="data-list"></div>
+    </article>
+
+    <article class="card">
+        <h2>Temperature sensors</h2>
+        <div id="sensors" class="data-list"></div>
+    </article>
+
+    <article class="card">
+        <h2>Cooling fans</h2>
+        <div id="fans" class="data-list"></div>
+    </article>
+
+    <article class="card">
+        <h2>Mounted storage</h2>
+        <div id="drives" class="data-list"></div>
+    </article>
+</section>
+
+
+    
+    <div id="developerInfo" class="developer-info">
+        <div class="developer-inline">
+            <span>© 2026 NordByte Labs</span>
+
+            <div class="developer-inline-links">
+                <a href="https://x.com/NordByteLabs"
+                   data-external="twitter">
+                    @NordByteLabs
+                </a>
+
+                <button id="donationToggle"
+                        aria-expanded="false">
+                    ☕ Buy me a coffee
+                </button>
+            </div>
+        </div>
+
+        <div class="developer-motto">
+            Independent Software. Built for Freedom.
+        </div>
+
+        <div id="donationPanel" hidden>
+            <label>ETHEREUM — ETH</label>
+
+            <div class="donation-address">
+                <input id="ethAddress" readonly
+                    aria-label="Ethereum donation address"
+                    value="0x850F8AEEce599C3CdC5Df9a76B76580DeEb05693">
+
+                <button id="copyEth">Copy</button>
+            </div>
+
+            <a href="https://etherscan.io/address/0x850F8AEEce599C3CdC5Df9a76B76580DeEb05693"
+               data-external="ethereum">
+                View on Etherscan
+            </a>
+
+            <small>Thank you for your support!</small>
+            <small id="developerStatus" role="status"></small>
+        </div>
+    </div>
+
+
+</main>
+
+<footer>
+    <span>LOCAL MONITORING · READ ONLY</span>
+    <span>v0.1.0 Alpha</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
