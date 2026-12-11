@@ -33,7 +33,7 @@ jobs:
         run: >
           tauri build
           --target x86_64-pc-windows-msvc
-          --bundles nsis,msi
+          --bundles nsis msi
 
       - name: Upload Windows packages
         uses: actions/upload-artifact@v4
