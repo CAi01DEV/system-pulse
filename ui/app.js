@@ -231,7 +231,7 @@ function render(d) {
                 "PawnIO is not installed. Some hardware sensors are unavailable.");
 
             text("sensorAccessHint",
-                "Install the official signed edition, then restart System Pulse.");
+                "Use the bundled official installer, then restart System Pulse.");
 
             $("pawnioButton").hidden = false;
 

@@ -275,6 +275,28 @@ fn open_external(
 ) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
 
+
+    #[cfg(target_os = "windows")]
+    if destination == "pawnio" {
+        let path = app.path().resource_dir()
+            .map_err(|e| e.to_string())?
+            .join("sensor-helper")
+            .join("PawnIO_setup.exe");
+
+        if !path.is_file() {
+            return Err(
+                "Bundled driver installer not found".into()
+            );
+        }
+
+        return app.opener()
+            .open_path(
+                path.to_string_lossy().into_owned(),
+                None::<&str>
+            )
+            .map_err(|e| e.to_string());
+    }
+
     let url = match destination.as_str() {
         "twitter" => "https://x.com/NordByteLabs",
         "pawnio" => "https://pawnio.eu/",

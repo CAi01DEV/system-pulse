@@ -149,3 +149,21 @@ https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
 SYSTEM PULSE
 2026 NordByte Labs.
 Independent Software. Built for Freedom.
+
+
+## Bundled PawnIO installer
+
+Windows packages include the original PawnIO 2.2.0
+installer as an optional hardware monitoring dependency.
+
+Users can launch it directly from System Pulse.
+Installation requires explicit consent.
+
+Select the official signed edition. Restart System Pulse
+after installation. Administrator access may be required
+for certain sensors.
+
+PawnIO retains its own licensing and copyright.
+https://pawnio.eu/
+
+System Pulse never disables Windows security protections.
