@@ -73,8 +73,12 @@ var computer = new Computer
     IsCpuEnabled = true,
     IsGpuEnabled = true,
     IsStorageEnabled = true,
+    IsControllerEnabled = true,
     IsMotherboardEnabled = true
 };
+
+bool diagnosticMode = args.Contains("--diagnostic");
+int sampleCount = 0;
 
 Process? parent = null;
 
@@ -95,7 +99,8 @@ try
 {
     computer.Open();
 
-    while (parent == null || !parent.HasExited)
+    while ((parent == null || !parent.HasExited) &&
+           (!diagnosticMode || sampleCount < 5))
     {
         var devices = new List<IHardware>();
 
@@ -205,11 +210,38 @@ try
             bool unique = graphics.Count(h =>
                 WddmSensors.Normalize(h.Name) == key) == 1;
 
+            uint vendor = adapter.HardwareType switch
+            {
+                HardwareType.GpuAmd => 0x1002u,
+                HardwareType.GpuNvidia => 0x10DEu,
+                HardwareType.GpuIntel => 0x8086u,
+                _ => 0u
+            };
+
+            if (matches.Length == 0 &&
+                vendor != 0 &&
+                graphics.Count(h =>
+                    h.HardwareType == adapter.HardwareType) == 1)
+            {
+                var vendorMatches = wddm.Where(w =>
+                    w.Vendor == vendor).ToArray();
+
+                if (vendorMatches.Length == 1)
+                {
+                    matches = vendorMatches;
+                    unique = true;
+                }
+            }
+
+            matches = matches.Where(w =>
+                w.Vendor == 0 || w.Vendor == vendor
+            ).ToArray();
+
             var coreTemp = Pick(
                 adapter, SensorType.Temperature,
                 "GPU Core", "GPU Edge", "GPU Temperature",
                 "GPU GFX", "GFX", "Core Temperature",
-                "GPU Package");
+                "GPU Package", "GPU", "GPU GT");
 
             bool hasFan = adapter.Sensors.Any(x =>
                 x.SensorType == SensorType.Fan &&
@@ -288,6 +320,22 @@ try
         diagnostics.Add(
             "Available fan readings: " + fans.Length);
 
+        foreach (var hardware in devices)
+        {
+            foreach (var sensor in hardware.Sensors)
+            {
+                if (sensor.SensorType != SensorType.Fan)
+                    continue;
+
+                diagnostics.Add(
+                    hardware.Name + " / " +
+                    sensor.Name + ": " +
+                    (sensor.Value?.ToString() ?? "N/A") +
+                    " RPM");
+            }
+        }
+
+
         var result = new
         {
             temperatures,
@@ -363,6 +411,7 @@ try
 
         Console.WriteLine(JsonSerializer.Serialize(result));
         Console.Out.Flush();
+        sampleCount++;
 
         Thread.Sleep(2000);
     }

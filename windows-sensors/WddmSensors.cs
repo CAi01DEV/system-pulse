@@ -84,6 +84,36 @@ internal static class WddmSensors
         }
     }
 
+
+    private static uint? QueryNumber(
+        uint handle, uint type, int size, int offset)
+    {
+        IntPtr buffer = Marshal.AllocHGlobal(size);
+
+        try
+        {
+            Marshal.Copy(new byte[size], 0, buffer, size);
+
+            var query = new Query
+            {
+                Handle = handle,
+                Type = type,
+                Data = buffer,
+                Size = (uint)size
+            };
+
+            if (D3DKMTQueryAdapterInfo(ref query) != 0)
+                return null;
+
+            return unchecked(
+                (uint)Marshal.ReadInt32(buffer, offset));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     public static string Normalize(string name)
     {
         return new string(name.ToLowerInvariant()
@@ -96,10 +126,11 @@ internal static class WddmSensors
         string Name,
         double? Temperature,
         float? Rpm,
-        string Status)> Read()
+        string Status,
+        uint Vendor)> Read()
     {
         var result = new List<(
-            string, double?, float?, string)>();
+            string, double?, float?, string, uint)>();
 
         IntPtr buffer = IntPtr.Zero;
         var handles = new List<uint>();
@@ -116,7 +147,7 @@ internal static class WddmSensors
             {
                 result.Add((
                     "WDDM", null, null,
-                    $"Enumeration: 0x{status:X8}"));
+                    $"Enumeration: 0x{status:X8}", 0));
                 return result;
             }
 
@@ -133,7 +164,7 @@ internal static class WddmSensors
             {
                 result.Add((
                     "WDDM", null, null,
-                    $"Enumeration: 0x{status:X8}"));
+                    $"Enumeration: 0x{status:X8}", 0));
                 return result;
             }
 
@@ -150,7 +181,25 @@ internal static class WddmSensors
                 string name = AdapterName(handle);
 
                 if (string.IsNullOrWhiteSpace(name))
+                    name = $"WDDM adapter {handle}";
+
+                // Query physical adapter count and PCI vendor.
+                uint? physicalCount = QueryNumber(
+                    handle, 30, 4, 0);
+
+                uint vendor = physicalCount == 1
+                    ? QueryNumber(handle, 31, 28, 4) ?? 0
+                    : 0;
+
+                if (physicalCount.HasValue &&
+                    physicalCount.Value > 1)
+                {
+                    result.Add((
+                        name, null, null,
+                        "Linked physical adapters: ambiguous",
+                        0));
                     continue;
+                }
 
                 int perfSize =
                     Marshal.SizeOf<PerformanceData>();
@@ -176,7 +225,7 @@ internal static class WddmSensors
                     {
                         result.Add((
                             name, null, null,
-                            $"Query: 0x{status:X8}"));
+                            $"Query: 0x{status:X8}", vendor));
                         continue;
                     }
 
@@ -198,7 +247,8 @@ internal static class WddmSensors
                     result.Add((
                         name, temp, rpm,
                         $"Temperature raw={data.Temperature}, " +
-                        $"fan raw={data.FanRPM}"));
+                        $"fan raw={data.FanRPM}, vendor=0x{vendor:X4}",
+                        vendor));
                 }
                 finally
                 {
@@ -210,7 +260,7 @@ internal static class WddmSensors
         {
             result.Add((
                 "WDDM", null, null,
-                ex.GetType().Name));
+                ex.GetType().Name, 0));
         }
         finally
         {
