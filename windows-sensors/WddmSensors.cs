@@ -141,7 +141,8 @@ internal static class WddmSensors
 
             int status = D3DKMTEnumAdapters2(ref list);
 
-            if (status != 0 ||
+            if ((status != 0 &&
+                status != unchecked((int)0xC0000023)) ||
                 list.Count == 0 ||
                 list.Count > 4096)
             {
@@ -187,9 +188,14 @@ internal static class WddmSensors
                 uint? physicalCount = QueryNumber(
                     handle, 30, 4, 0);
 
-                uint vendor = physicalCount == 1
+                uint vendor = physicalCount.GetValueOrDefault(1) == 1
                     ? QueryNumber(handle, 31, 28, 4) ?? 0
                     : 0;
+
+                uint? adapterType = QueryNumber(handle, 15, 4, 0);
+                if (adapterType.HasValue &&
+                    (adapterType.Value & 4u) != 0)
+                    continue;
 
                 if (physicalCount.HasValue &&
                     physicalCount.Value > 1)

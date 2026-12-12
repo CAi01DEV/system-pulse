@@ -1,0 +1,15 @@
+[package]
+name = "pulse-adlx"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[workspace]
+members = ["amd-adlx"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+
+[dependencies]
+amd-adlx = { path = "amd-adlx" }

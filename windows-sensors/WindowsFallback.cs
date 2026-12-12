@@ -256,7 +256,8 @@ internal static class WindowsFallback
         }
         catch {}
 
-        return fans;
+        return fans.Count > 0
+            ? fans : OemFanSensors.Read();
     }
 
     public static List<(string Name, float Rpm)> AsusFans()

@@ -192,6 +192,8 @@ try
         var wddm = WddmSensors.Read();
 
         var diagnostics = new List<string>();
+        diagnostics.Add("Manufacturer: " +
+            OemFanSensors.Manufacturer);
 
         foreach (var adapter in wddm)
         {
@@ -272,7 +274,56 @@ try
                         name = adapter.Name + " - GPU Fan",
                         rpm = reading.Rpm
                     }).ToArray();
+                    hasFan = true;
                 }
+            }
+
+            if (adapter.HardwareType == HardwareType.GpuAmd &&
+                (!coreTemp.HasValue || !hasFan))
+            {
+                var readings = AdlxSensors.Get();
+
+                var amdMatches = readings.Where(r =>
+                    WddmSensors.Normalize(r.Name) == key
+                ).ToArray();
+
+                if (amdMatches.Length == 0 &&
+                    readings.Count == 1 &&
+                    graphics.Count(h =>
+                        h.HardwareType == HardwareType.GpuAmd) == 1)
+                {
+                    amdMatches = readings.ToArray();
+                }
+
+                if (amdMatches.Length == 1 && unique)
+                {
+                    var amd = amdMatches[0];
+
+                    if (!coreTemp.HasValue &&
+                        amd.Temperature.HasValue)
+                    {
+                        coreTemp = amd.Temperature;
+
+                        temperatures = temperatures.Append(new
+                        {
+                            name = adapter.Name + " - ADLX",
+                            temperature = (float?)coreTemp.Value
+                        }).ToArray();
+                    }
+
+                    if (!hasFan && amd.Rpm.HasValue)
+                    {
+                        fans = fans.Append(new
+                        {
+                            name = adapter.Name + " - ADLX GPU Fan",
+                            rpm = amd.Rpm
+                        }).ToArray();
+
+                        hasFan = true;
+                    }
+                }
+
+                diagnostics.Add("AMD ADLX: " + AdlxSensors.Status);
             }
 
             if (ReferenceEquals(adapter, gpu) &&

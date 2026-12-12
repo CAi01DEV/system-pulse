@@ -43,6 +43,15 @@ jobs:
           --self-contained true
           -o src-tauri/sensor-helper
 
+      - name: Build AMD ADLX provider
+        shell: pwsh
+        run: |
+          cargo build --manifest-path windows-sensors/adlx/Cargo.toml --release --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item windows-sensors/adlx/target/x86_64-pc-windows-msvc/release/pulse-adlx.exe src-tauri/sensor-helper/
+          Copy-Item windows-sensors/adlx/LICENSE src-tauri/sensor-helper/AMD-ADLX-LICENSE.txt
+          Copy-Item windows-sensors/adlx/UPSTREAM.txt src-tauri/sensor-helper/AMD-ADLX-UPSTREAM.txt
+
       - name: Include sensor library licenses
         shell: pwsh
         run: |
